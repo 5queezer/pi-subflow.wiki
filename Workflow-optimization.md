@@ -1,6 +1,6 @@
 # Workflow optimization
 
-`subflow_optimize` is the dry-run optimizer for authored `pi-subflow` DAG workflows. It evaluates a baseline workflow and optional **manual** candidate DAG YAMLs against repeatable eval sets, compares the results with an explicit objective, and writes a scored report under `.pi/subflow/optimizer-reports/`. It never rewrites workflow files and does not generate candidates in the MVP.
+`subflow_optimize` is the dry-run optimizer for authored `pi-subflow` DAG workflows. It evaluates a baseline workflow and optional **manual** candidate DAG YAMLs against repeatable eval sets, compares the results with an explicit objective, and writes a scored report under `.pi/subflow/optimizer-reports/`. It never rewrites workflow files; candidate generation is handled separately by `subflow_propose_candidates`.
 
 ## MVP interface
 
@@ -21,6 +21,12 @@ subflow_optimize({
 ```
 
 Use `workflowPath` or `dagYaml`, but not both. Use `evalSet.path` or `evalSet.inline`, but not both. `candidateDagYamls` is optional and holds manually proposed replacements for comparison. `agentScope` defaults to `"user"`; set it to `"both"` (or `"project"`) when the workflow under evaluation depends on project-local agents under `.pi/agents/`, otherwise those agents are not loaded.
+
+## Candidate proposal
+
+`subflow_propose_candidates` generates validated static DAG candidate YAML proposals. `safe` and `exploratory` currently share the verifier fan-in transform. `model-thinking` proposes deterministic verifier-only model/thinking variants using a small built-in Mini/Strong search space. It does not run candidates, score them, write reports, or mutate workflow files.
+
+Review the valid outputs, then pass selected YAML strings to `subflow_optimize` as `candidateDagYamls`. Promote changes manually only after scorer-backed optimizer reports justify the change. Bayesian search, all-task mutation, and user-supplied search spaces are future work.
 
 ## Eval sets
 
@@ -87,5 +93,5 @@ Treat objective weights as λ calibration coefficients for the eval set. Example
 ## Follow-up
 
 - Add trace capture for node outputs, token/cost estimates, latency, retries, and dependency metadata.
-- Add generated candidate proposals only after scorer-backed evals and holdout checks are reliable.
+- Keep file replacement out of scope until a separate `subflow_optimize_apply` tool exists.
 - Introduce `subflow_optimize_apply` as a separate tool only after dry-run evaluation is stable.
